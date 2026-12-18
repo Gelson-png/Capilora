@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL SECURITY HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (('email' in request.auth.token) && (request.auth.token.email == 'mcwhip085@gmail.com' || request.auth.token.email == 'gelsonchicotestudio@gmail.com') && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'displayName', 'hairType', 'hairGoal', 'porosity', 'planTier', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'userId', 'displayName', 'hairType', 'hairLength', 'hairGoal', 'porosity',
+               'characteristics', 'difficulties', 'habits', 'preferences', 'onboardingCompleted',
+               'planTier', 'createdAt', 'updatedAt'
+             ]) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.hairType in ['LISO', 'ONDULADO', 'CACHEADO', 'CRESPO', 'TRANSICAO', 'TRANCAS'] &&
+             (!('hairLength' in data) || data.hairLength in ['CURTO', 'MEDIO', 'LONGO', 'MUITO_LONGO']) &&
+             data.hairGoal in ['CRESCIMENTO', 'HIDRATACAO', 'FORTALECIMENTO', 'DEFINICAO', 'ANTIQUEDA'] &&
+             data.porosity in ['BAIXA', 'MEDIA', 'ALTA'] &&
+             (!('characteristics' in data) || isValidStringList(data.characteristics, 8)) &&
+             (!('difficulties' in data) || isValidStringList(data.difficulties, 8)) &&
+             (!('habits' in data) || isValidStringList(data.habits, 8)) &&
+             (!('preferences' in data) || isValidStringList(data.preferences, 8)) &&
+             (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+             data.planTier in ['FREE', 'PREMIUM'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProtocolStep(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'dayLabel', 'stage', 'title', 'description', 'durationMinutes', 'completed', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'dayLabel', 'stage', 'title', 'description', 'durationMinutes', 'completed', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.dayLabel is string && data.dayLabel.size() >= 1 && data.dayLabel.size() <= 40 &&
+             data.stage in ['HIDRATACAO', 'NUTRICAO', 'RECONSTRUCAO', 'DETOX', 'MASSAGEM'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+             data.completed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGrowthLog(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'lengthCm', 'scalpHealth', 'notes', 'photoUrl', 'recordedDateLabel', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'lengthCm', 'scalpHealth', 'notes', 'photoUrl', 'recordedDateLabel', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.lengthCm is number && data.lengthCm >= 1.0 && data.lengthCm <= 200.0 &&
+             data.scalpHealth in ['OTIMO', 'EQUILIBRADO', 'SENSIVEL', 'SECO'] &&
+             data.notes is string && data.notes.size() <= 400 &&
+             data.photoUrl is string && data.photoUrl.size() <= 500 &&
+             data.recordedDateLabel is string && data.recordedDateLabel.size() >= 1 && data.recordedDateLabel.size() <= 30 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFavoriteItem(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'itemId', 'itemType', 'title', 'subtitle', 'category', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'itemId', 'itemType', 'title', 'subtitle', 'category', 'createdAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.itemId is string && data.itemId.size() >= 1 && data.itemId.size() <= 80 &&
+             data.itemType in ['RECEITA', 'VIDEO', 'DICA', 'PRODUTO', 'CURSO', 'AUDIO', 'EBOOK', 'AULA', 'PROTOCOLO'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subtitle is string && data.subtitle.size() <= 240 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidVideoLike(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'videoId', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'videoId', 'createdAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.videoId is string && data.videoId.size() >= 1 && data.videoId.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCustomHairTip(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'title', 'category', 'summary', 'readMinutes', 'premiumOnly', 'actionSteps', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'title', 'category', 'summary', 'readMinutes', 'premiumOnly', 'actionSteps', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category in ['HIDRATACAO', 'NUTRICAO', 'HIGIENE', 'CRESCIMENTO', 'PROTECAO', 'TRANCAS', 'CUIDADOS_DIARIOS'] &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400 &&
+             data.readMinutes is int && data.readMinutes >= 1 && data.readMinutes <= 30 &&
+             data.premiumOnly is bool &&
+             isValidStringList(data.actionSteps, 8) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidManualPaymentRequest(data, expectedUid) {
+      return data.keys().hasAll(['userId', 'itemTitle', 'itemCategory', 'amountLabel', 'paymentMethod', 'referenceCode', 'status', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'itemTitle', 'itemCategory', 'amountLabel', 'paymentMethod', 'referenceCode', 'status', 'createdAt', 'updatedAt']) &&
+             data.userId is string && data.userId == expectedUid &&
+             data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 120 &&
+             data.itemCategory in ['PREMIUM', 'LOJA', 'CURSO'] &&
+             data.amountLabel is string && data.amountLabel.size() >= 1 && data.amountLabel.size() <= 40 &&
+             data.paymentMethod in ['TRANSFERENCIA', 'MULTICAIXA', 'MBWAY', 'DEPOSITO'] &&
+             data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 80 &&
+             data.status in ['PENDENTE', 'APROVADO', 'REJEITADO'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- ADMIN REGISTRY ---
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner();
+    }
+
+    match /adminContent/{contentId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    // --- USER PROFILE & SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().planTier == 'FREE';
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'hairType', 'hairLength', 'hairGoal', 'porosity',
+                           'characteristics', 'difficulties', 'habits', 'preferences',
+                           'onboardingCompleted', 'planTier', 'updatedAt'
+                         ])) ||
+                         (isOwner(userId) && incoming().planTier == existing().planTier &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'displayName', 'hairType', 'hairLength', 'hairGoal', 'porosity',
+                            'characteristics', 'difficulties', 'habits', 'preferences',
+                            'onboardingCompleted', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // 1. Meu Protocolo
+      match /protocolSteps/{stepId} {
+        allow get: if isValidId(userId) && isValidId(stepId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(stepId) &&
+                         isOwner(userId) &&
+                         isValidProtocolStep(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(stepId) &&
+                         isOwner(userId) &&
+                         isValidProtocolStep(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dayLabel', 'stage', 'title', 'description', 'durationMinutes', 'completed', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(stepId) && isOwner(userId);
+      }
+
+      // 2. Progresso Capilar
+      match /growthLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         isValidGrowthLog(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         isValidGrowthLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lengthCm', 'scalpHealth', 'notes', 'photoUrl', 'recordedDateLabel', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      // 3. Favoritos
+      match /favorites/{favoriteId} {
+        allow get: if isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(favoriteId) &&
+                         isOwner(userId) &&
+                         isValidFavoriteItem(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(favoriteId) && isOwner(userId);
+      }
+
+      // 4. Gostos em Vídeos
+      match /videoLikes/{videoId} {
+        allow get: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(videoId) &&
+                         isOwner(userId) &&
+                         isValidVideoLike(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+      }
+
+      // 5. Gestão de Dicas Personalizadas
+      match /customTips/{tipId} {
+        allow get: if isValidId(userId) && isValidId(tipId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) &&
+                         isValidId(tipId) &&
+                         isOwner(userId) &&
+                         isValidCustomHairTip(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+                         isValidId(tipId) &&
+                         isOwner(userId) &&
+                         isValidCustomHairTip(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'readMinutes', 'premiumOnly', 'actionSteps', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(tipId) && isOwner(userId);
+      }
+
+      // 6. Pedidos de Pagamento Manual
+      match /paymentRequests/{requestId} {
+        allow get: if isValidId(userId) && isValidId(requestId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isValidId(userId) &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         isValidManualPaymentRequest(incoming(), userId) &&
+                         incoming().status == 'PENDENTE';
+
+        allow update: if isValidId(userId) &&
+                         isValidId(requestId) &&
+                         isValidManualPaymentRequest(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                           (isOwner(userId) && existing().status == 'PENDENTE' && incoming().status == 'PENDENTE' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['referenceCode', 'paymentMethod', 'updatedAt']))
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(requestId) && isOwner(userId) && existing().status == 'PENDENTE';
+      }
+    }
+  }
+}

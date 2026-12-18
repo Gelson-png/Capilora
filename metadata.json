@@ -1,0 +1,6 @@
+{
+  "name": "Capilora",
+  "description": "Plataforma profissional de beleza e cuidados capilares: A beleza começa na raiz.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

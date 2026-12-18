@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Capilora</string>
+    <string name="app_slogan">A beleza começa na raiz.</string>
+    <string name="auth_google_button">Entrar com Google</string>
+    <string name="auth_subtitle">Cuidados capilares naturais, protocolos personalizados com IA e acompanhamento real do teu crescimento.</string>
+    <string name="nav_home">Início</string>
+    <string name="nav_recipes">Receitas</string>
+    <string name="nav_videos">Vídeos</string>
+    <string name="nav_tips">Dicas</string>
+    <string name="nav_protocol">Meu Protocolo</string>
+    <string name="nav_progress">Progresso</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_premium">Premium</string>
+    <string name="nav_store">Loja</string>
+    <string name="nav_courses">Cursos</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nav_settings">Definições</string>
+    <string name="cd_open_menu">Abrir menu de navegação</string>
+    <string name="cd_capilora_mascot">Ilustração oficial Capilora</string>
+    <string name="cd_favorite_toggle">Alternar favorito</string>
+    <string name="cd_ai_assistant">Abrir Consultora Capilar IA</string>
+</resources>

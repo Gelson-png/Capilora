@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil capilar completo, questionário de personalização e plano do utilizador Capilora.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID do proprietário."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nome exibido no perfil (1 a 80 caracteres)."
+        },
+        "hairType": {
+          "type": "string",
+          "enum": ["LISO", "ONDULADO", "CACHEADO", "CRESPO", "TRANSICAO", "TRANCAS"],
+          "description": "Textura ou estilo capilar principal."
+        },
+        "hairLength": {
+          "type": "string",
+          "enum": ["CURTO", "MEDIO", "LONGO", "MUITO_LONGO"],
+          "description": "Comprimento atual do cabelo."
+        },
+        "hairGoal": {
+          "type": "string",
+          "enum": ["CRESCIMENTO", "HIDRATACAO", "FORTALECIMENTO", "DEFINICAO", "ANTIQUEDA"],
+          "description": "Objetivo principal de cuidados capilares."
+        },
+        "porosity": {
+          "type": "string",
+          "enum": ["BAIXA", "MEDIA", "ALTA"],
+          "description": "Porosidade capilar."
+        },
+        "characteristics": {
+          "type": "array",
+          "description": "Características selecionadas no questionário (máx. 8)."
+        },
+        "difficulties": {
+          "type": "array",
+          "description": "Principais dificuldades capilares (máx. 8)."
+        },
+        "habits": {
+          "type": "array",
+          "description": "Hábitos atuais de cuidado capilar (máx. 8)."
+        },
+        "preferences": {
+          "type": "array",
+          "description": "Preferências de rotina e receitas (máx. 8)."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Indica se o questionário de personalização foi concluído."
+        },
+        "planTier": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM"],
+          "description": "Plano ativo (iniciado como FREE; apenas administrador pode promover)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação definida via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última atualização definida via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "hairType", "hairGoal", "porosity", "planTier", "createdAt", "updatedAt"]
+    },
+    "ProtocolStep": {
+      "title": "ProtocolStep",
+      "description": "Etapa personalizada do cronograma e protocolo capilar do utilizador.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayLabel": { "type": "string" },
+        "stage": {
+          "type": "string",
+          "enum": ["HIDRATACAO", "NUTRICAO", "RECONSTRUCAO", "DETOX", "MASSAGEM"]
+        },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dayLabel", "stage", "title", "description", "durationMinutes", "completed", "createdAt", "updatedAt"]
+    },
+    "GrowthLog": {
+      "title": "GrowthLog",
+      "description": "Registo de acompanhamento do crescimento e saúde do couro cabeludo.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "lengthCm": { "type": "number" },
+        "scalpHealth": {
+          "type": "string",
+          "enum": ["OTIMO", "EQUILIBRADO", "SENSIVEL", "SECO"]
+        },
+        "notes": { "type": "string" },
+        "recordedDateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "lengthCm", "scalpHealth", "notes", "recordedDateLabel", "createdAt", "updatedAt"]
+    },
+    "FavoriteItem": {
+      "title": "FavoriteItem",
+      "description": "Conteúdo guardado nos favoritos do utilizador (receitas, vídeos, dicas, produtos, cursos).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "itemType": {
+          "type": "string",
+          "enum": ["RECEITA", "VIDEO", "DICA", "PRODUTO", "CURSO"]
+        },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemId", "itemType", "title", "subtitle", "category", "createdAt"]
+    },
+    "VideoLike": {
+      "title": "VideoLike",
+      "description": "Gosto registado pelo utilizador num vídeo do feed vertical.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "videoId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "videoId", "createdAt"]
+    },
+    "CustomHairTip": {
+      "title": "CustomHairTip",
+      "description": "Dica capilar gerida na conta do utilizador com categoria e classificação gratuita ou premium.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": {
+          "type": "string",
+          "enum": ["HIDRATACAO", "NUTRICAO", "HIGIENE", "CRESCIMENTO", "PROTECAO", "TRANCAS", "CUIDADOS_DIARIOS"]
+        },
+        "summary": { "type": "string" },
+        "readMinutes": { "type": "integer" },
+        "premiumOnly": { "type": "boolean" },
+        "actionSteps": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "category", "summary", "readMinutes", "premiumOnly", "actionSteps", "createdAt", "updatedAt"]
+    },
+    "ManualPaymentRequest": {
+      "title": "ManualPaymentRequest",
+      "description": "Pedido de pagamento manual (Premium, Loja ou Cursos) aguardando validação.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemTitle": { "type": "string" },
+        "itemCategory": {
+          "type": "string",
+          "enum": ["PREMIUM", "LOJA", "CURSO"]
+        },
+        "amountLabel": { "type": "string" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["TRANSFERENCIA", "MULTICAIXA", "MBWAY", "DEPOSITO"]
+        },
+        "referenceCode": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDENTE", "APROVADO", "REJEITADO"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemTitle", "itemCategory", "amountLabel", "paymentMethod", "referenceCode", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil capilar e questionário individual do utilizador."
+    },
+    "/users/{userId}/protocolSteps/{stepId}": {
+      "schema": { "$ref": "#/entities/ProtocolStep" },
+      "description": "Etapas do protocolo capilar personalizado do utilizador."
+    },
+    "/users/{userId}/growthLogs/{logId}": {
+      "schema": { "$ref": "#/entities/GrowthLog" },
+      "description": "Registos históricos de crescimento e saúde capilar."
+    },
+    "/users/{userId}/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/FavoriteItem" },
+      "description": "Itens favoritos do utilizador."
+    },
+    "/users/{userId}/videoLikes/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoLike" },
+      "description": "Gostos em vídeos guardados por utilizador."
+    },
+    "/users/{userId}/customTips/{tipId}": {
+      "schema": { "$ref": "#/entities/CustomHairTip" },
+      "description": "Dicas personalizadas geridas pelo utilizador com classificação gratuita ou premium."
+    },
+    "/users/{userId}/paymentRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ManualPaymentRequest" },
+      "description": "Pedidos de pagamento manual do utilizador para validação administrativa."
+    }
+  }
+}
