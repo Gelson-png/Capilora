@@ -169,7 +169,10 @@ object HairQuestionnaireOptions {
 data class UserProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
+    val username: String = "",
     val displayName: String = "Membro Capilora",
+    val photoUrl: String = "",
+    val recoveryCode: String = "",
     val hairType: String = HairType.CRESPO.name,
     val hairLength: String = HairLength.MEDIO.name,
     val hairGoal: String = HairGoal.CRESCIMENTO.name,
